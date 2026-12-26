@@ -1,19 +1,47 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../domain/models/network_interface_model.dart';
 import '../../theme/app_theme.dart';
 import '../view_models/ip_setter_view_model.dart';
 
 class TopControlBar extends StatelessWidget {
+  static final Uri userManualUri = Uri.parse(
+    'https://github.com/Tom-McGuire/IP-Switcher/blob/main/USER_MANUAL.pdf',
+  );
+
   final VoidCallback onNewProfile;
   final VoidCallback onImportExport;
+  final GlobalKey? zone2Key;
+  final GlobalKey? zone3Key;
 
   const TopControlBar({
     super.key,
     required this.onNewProfile,
     required this.onImportExport,
+    this.zone2Key,
+    this.zone3Key,
   });
+
+  Future<void> _openUserManual(BuildContext context) async {
+    var ok = false;
+    try {
+      ok = await launchUrl(
+        userManualUri,
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      ok = false;
+    }
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not open $userManualUri in browser.'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +114,10 @@ class TopControlBar extends StatelessWidget {
                         const SizedBox(width: 16),
 
                         // ==================== ZONE 2: INTERFACE & TARGET ====================
+                        Row(
+                          key: zone2Key,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
                         Container(
                           height: 32,
                           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -104,6 +136,7 @@ class TopControlBar extends StatelessWidget {
                                 color: AppTheme.textSecondary,
                               ),
                               style: TextStyle(
+                                fontFamily: AppTheme.sansFontFamily,
                                 fontSize: 12,
                                 color: AppTheme.textPrimary,
                               ),
@@ -189,9 +222,15 @@ class TopControlBar extends StatelessWidget {
                               : () =>
                                   vm.refreshInterfaces(checkGatewayPing: true),
                         ),
+                          ],
+                        ),
                         const SizedBox(width: 12),
 
                         // ==================== ZONE 3: PRIMARY ACTIONS ====================
+                        Row(
+                          key: zone3Key,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
                         FilledButton.icon(
                           onPressed: vm.isApplying ? null : onNewProfile,
                           style: FilledButton.styleFrom(
@@ -312,6 +351,8 @@ class TopControlBar extends StatelessWidget {
                             ),
                           ),
                         ],
+                          ],
+                        ),
                       ],
                     ),
 
@@ -342,25 +383,34 @@ class TopControlBar extends StatelessWidget {
                         OutlinedButton.icon(
                           onPressed: vm.isApplying
                               ? null
-                              : () async {
-                                  await vm.loadDemoPresets();
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Loaded 8 demo IP profile presets (Lab, Field, Office DHCP, VLAN, Art-Net).',
-                                        ),
-                                        duration: Duration(seconds: 2),
-                                      ),
-                                    );
+                              : () {
+                                  if (vm.isDemoMode) {
+                                    vm.endDemoWalkthrough();
+                                  } else {
+                                    vm.startDemoWalkthrough();
                                   }
                                 },
-                          icon: const Icon(Icons.play_circle_outline, size: 15),
-                          label: const Text(
-                            'Load Demo',
-                            style: TextStyle(fontSize: 11),
+                          icon: Icon(
+                            vm.isDemoMode
+                                ? Icons.stop_circle_outlined
+                                : Icons.play_circle_outline,
+                            size: 15,
+                            color: vm.isDemoMode ? AppTheme.warning : null,
+                          ),
+                          label: Text(
+                            vm.isDemoMode ? 'Exit Demo' : 'Load Demo',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: vm.isDemoMode ? AppTheme.warning : null,
+                              fontWeight: vm.isDemoMode
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                            ),
                           ),
                           style: OutlinedButton.styleFrom(
+                            side: vm.isDemoMode
+                                ? BorderSide(color: AppTheme.warning)
+                                : null,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 8,
@@ -374,7 +424,9 @@ class TopControlBar extends StatelessWidget {
 
                         // ==================== ZONE 5: CLEAR & EXPORT ====================
                         OutlinedButton.icon(
-                          onPressed: vm.allProfiles.isEmpty || vm.isApplying
+                          onPressed: vm.allProfiles.isEmpty ||
+                                  vm.isApplying ||
+                                  vm.isDemoMode
                               ? null
                               : () => _confirmClear(context, vm),
                           icon: const Icon(Icons.delete_sweep_outlined, size: 15),
@@ -396,8 +448,7 @@ class TopControlBar extends StatelessWidget {
                         const SizedBox(width: 8),
 
                         PopupMenuButton<String>(
-                          tooltip: 'Export',
-                          enabled: vm.allProfiles.isNotEmpty,
+                          tooltip: 'Export & Manual',
                           onSelected: (val) async {
                             if (val == 'copy_json') {
                               final jsonStr = vm.exportPresetsJson();
@@ -415,12 +466,15 @@ class TopControlBar extends StatelessWidget {
                               }
                             } else if (val == 'manage_json') {
                               onImportExport();
+                            } else if (val == 'user_manual') {
+                              await _openUserManual(context);
                             }
                           },
-                          itemBuilder: (context) => const [
+                          itemBuilder: (context) => [
                             PopupMenuItem(
                               value: 'copy_json',
-                              child: Row(
+                              enabled: vm.allProfiles.isNotEmpty,
+                              child: const Row(
                                 children: [
                                   Icon(Icons.copy, size: 16),
                                   SizedBox(width: 8),
@@ -428,13 +482,24 @@ class TopControlBar extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            PopupMenuItem(
+                            const PopupMenuItem(
                               value: 'manage_json',
                               child: Row(
                                 children: [
                                   Icon(Icons.code, size: 16),
                                   SizedBox(width: 8),
                                   Text('Import / Export JSON Bundle...'),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuDivider(),
+                            const PopupMenuItem(
+                              value: 'user_manual',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.help_outline, size: 16),
+                                  SizedBox(width: 8),
+                                  Text('User Manual (PDF)'),
                                 ],
                               ),
                             ),
@@ -474,6 +539,21 @@ class TopControlBar extends StatelessWidget {
                               ],
                             ),
                           ),
+                        ),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          tooltip: 'User Manual (PDF)',
+                          icon: Icon(
+                            Icons.help_outline,
+                            size: 17,
+                            color: AppTheme.textSecondary,
+                          ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 28,
+                            minHeight: 28,
+                          ),
+                          onPressed: () => _openUserManual(context),
                         ),
                       ],
                     ),

@@ -97,7 +97,7 @@ class _ProfileDataTableState extends State<ProfileDataTable> {
     for (final spec in _columnSpecs) spec.id: spec.defaultWidth,
   };
 
-  static const double _actionsColWidth = 195;
+  static const double _actionsColWidth = 225;
 
   @override
   void dispose() {
@@ -290,25 +290,28 @@ class _ProfileDataTableState extends State<ProfileDataTable> {
                   ),
                 ),
                 if (vm.dryRunMode)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 1.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.warning.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: AppTheme.warning.withValues(alpha: 0.5),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1.5,
                       ),
-                    ),
-                    child: Text(
-                      'DRY-RUN TABLE BORDER',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.warning,
-                        letterSpacing: 0.4,
+                      decoration: BoxDecoration(
+                        color: AppTheme.warning.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: AppTheme.warning.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Text(
+                        'DRY-RUN',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.warning,
+                          letterSpacing: 0.4,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
@@ -456,9 +459,9 @@ class _ProfileDataTableState extends State<ProfileDataTable> {
                   onPressed: widget.onSnapshotActiveNic,
                 ),
                 OutlinedButton.icon(
-                  icon: const Icon(Icons.auto_awesome, size: 16),
-                  label: const Text('Load Demo Presets'),
-                  onPressed: () => vm.loadDemoPresets(),
+                  icon: const Icon(Icons.play_circle_outline, size: 16),
+                  label: const Text('Load Demo'),
+                  onPressed: () => vm.startDemoWalkthrough(),
                 ),
               ],
             ),

@@ -478,4 +478,174 @@ Router: 192.168.10.1
       expect(scaffold.backgroundColor, const Color(0xFFF3F4F6));
     });
   });
+
+  group('Interactive Demo Spotlight Walkthrough & Help Link Tests', () {
+    testWidgets(
+      'Load Demo starts in-memory walkthrough, steps through, and auto-clears on Finish & Clear',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final db = DatabaseService(overridePath: inMemoryDatabasePath);
+        final repo = ProfileRepository(db);
+        final vm = IpSetterViewModel(
+          profileRepository: repo,
+          nicRepository: _TestNicRepository(),
+        );
+        await tester.runAsync(() => vm.initialize());
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<IpSetterViewModel>.value(
+            value: vm,
+            child: MaterialApp(
+              theme: AppTheme.darkTheme(),
+              home: const MainScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        // Help button exists in TopControlBar
+        expect(find.byTooltip('User Manual (PDF)'), findsOneWidget);
+
+        // Start with 0 profiles
+        expect(vm.isDemoMode, isFalse);
+        expect(vm.allProfiles, isEmpty);
+
+        // Tap Load Demo in TopControlBar
+        final loadDemoBtn = find.text('Load Demo').first;
+        await tester.ensureVisible(loadDemoBtn);
+        await tester.pump();
+        await tester.tap(loadDemoBtn);
+        await tester.pump();
+        await tester.pump();
+
+        expect(vm.isDemoMode, isTrue);
+        expect(vm.allProfiles.length, greaterThanOrEqualTo(6));
+        expect(find.text('Exit Demo'), findsOneWidget);
+        expect(
+          find.textContaining('DEMO WALKTHROUGH • STEP 1 OF 5'),
+          findsOneWidget,
+        );
+
+        // Verify strict isolation: SQLite database must still be completely empty
+        final persistedProfiles = await tester.runAsync(
+          () => repo.loadProfiles(),
+        );
+        expect(persistedProfiles, isEmpty);
+
+        // Step through all 5 steps
+        for (var i = 1; i < 5; i++) {
+          await tester.tap(find.text('Next'));
+          await tester.pump();
+          await tester.pump();
+          expect(
+            find.textContaining('DEMO WALKTHROUGH • STEP ${i + 1} OF 5'),
+            findsOneWidget,
+          );
+        }
+
+        // Final step shows Finish & Clear
+        expect(find.text('Finish & Clear'), findsOneWidget);
+        await tester.tap(find.text('Finish & Clear'));
+        await tester.pump();
+        await tester.pump();
+
+        // Demo mode ended and all demo presets auto-cleared
+        expect(vm.isDemoMode, isFalse);
+        expect(vm.allProfiles, isEmpty);
+        expect(find.text('Load Demo'), findsWidgets);
+
+        await tester.runAsync(() => vm.stopAllServices());
+      },
+    );
+
+    testWidgets(
+      'End Demo button exits walkthrough and restores pre-existing user presets',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final db = DatabaseService(overridePath: inMemoryDatabasePath);
+        final repo = ProfileRepository(db);
+        const userPreset = IpProfileModel(
+          id: 'user-real-1',
+          name: 'My Real Lab Switch',
+          category: 'LAB',
+          isDhcp: false,
+          ipAddress: '10.99.0.10',
+          subnetMask: '255.255.255.0',
+          cidrPrefix: 24,
+        );
+        await tester.runAsync(() => repo.saveProfile(userPreset));
+
+        final vm = IpSetterViewModel(
+          profileRepository: repo,
+          nicRepository: _TestNicRepository(),
+        );
+        await tester.runAsync(() => vm.initialize());
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<IpSetterViewModel>.value(
+            value: vm,
+            child: MaterialApp(
+              theme: AppTheme.darkTheme(),
+              home: const MainScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(vm.allProfiles.length, 1);
+        expect(vm.allProfiles.first.name, 'My Real Lab Switch');
+
+        // Start demo
+        final loadDemoBtn = find.text('Load Demo').first;
+        await tester.ensureVisible(loadDemoBtn);
+        await tester.pump();
+        await tester.tap(loadDemoBtn);
+        await tester.pump();
+        await tester.pump();
+        expect(vm.isDemoMode, isTrue);
+        expect(vm.allProfiles.length, greaterThanOrEqualTo(6));
+
+        // Click End Demo
+        await tester.tap(find.text('End Demo'));
+        await tester.pump();
+        await tester.pump();
+
+        // Restored exact user preset
+        expect(vm.isDemoMode, isFalse);
+        expect(vm.allProfiles.length, 1);
+        expect(vm.allProfiles.first.name, 'My Real Lab Switch');
+
+        await tester.runAsync(() => vm.stopAllServices());
+      },
+    );
+  });
+}
+
+class _TestNicRepository extends NicRepository {
+  _TestNicRepository() : super(NicBackendService(), GatewayPingService());
+
+  @override
+  Future<bool> checkIsElevated() async => true;
+
+  @override
+  Future<List<NetworkInterfaceModel>> fetchInterfaces() async => const [
+        NetworkInterfaceModel(
+          id: 'eth0',
+          displayName: 'Ethernet (eth0)',
+          macAddress: 'AA:BB:CC:DD:EE:01',
+          isUp: true,
+          isDhcpEnabled: false,
+          currentIp: '192.168.1.50',
+          currentSubnet: '255.255.255.0',
+          currentCidr: 24,
+          currentGateway: '192.168.1.1',
+          currentDns: ['1.1.1.1'],
+        ),
+      ];
 }

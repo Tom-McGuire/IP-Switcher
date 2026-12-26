@@ -67,67 +67,75 @@ class _FilterTriageToolbarState extends State<FilterTriageToolbar> {
               ),
               child: Row(
                 children: [
-                  StatusBadge(
-                    label: nic.isUp ? 'LINK UP' : 'LINK DOWN',
-                    color: nic.isUp ? AppTheme.success : AppTheme.error,
-                    icon: nic.isUp ? Icons.lan : Icons.link_off,
-                  ),
-                  const SizedBox(width: 8),
-                  StatusBadge(
-                    label: nic.isDhcpEnabled ? 'DHCP' : 'STATIC',
-                    color: nic.isDhcpEnabled
-                        ? AppTheme.secondaryCyan
-                        : AppTheme.primaryAccent,
-                  ),
-                  const SizedBox(width: 12),
-                  _buildTelemetryMetric('MAC', nic.macAddress),
-                  _buildVerticalSeparator(),
-                  _buildTelemetryMetric(
-                    'IPv4',
-                    nic.formattedIpWithCidr,
-                    valueColor: AppTheme.secondaryCyan,
-                  ),
-                  _buildVerticalSeparator(),
-                  _buildTelemetryMetric('MASK', nic.formattedSubnet),
-                  _buildVerticalSeparator(),
-                  _buildTelemetryMetric('GW', nic.formattedGateway),
-                  if (ping != null && ping.gatewayIp.isNotEmpty) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: (ping.isReachable
-                                ? AppTheme.success
-                                : AppTheme.warning)
-                            .withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: (ping.isReachable
-                                  ? AppTheme.success
-                                  : AppTheme.warning)
-                              .withValues(alpha: 0.4),
-                        ),
-                      ),
-                      child: Text(
-                        ping.isReachable
-                            ? '${ping.latencyMs?.toStringAsFixed(1) ?? "<1"} ms'
-                            : 'NO REPLY',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: ping.isReachable
-                              ? AppTheme.success
-                              : AppTheme.warning,
-                        ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          StatusBadge(
+                            label: nic.isUp ? 'LINK UP' : 'LINK DOWN',
+                            color: nic.isUp ? AppTheme.success : AppTheme.error,
+                            icon: nic.isUp ? Icons.lan : Icons.link_off,
+                          ),
+                          const SizedBox(width: 8),
+                          StatusBadge(
+                            label: nic.isDhcpEnabled ? 'DHCP' : 'STATIC',
+                            color: nic.isDhcpEnabled
+                                ? AppTheme.secondaryCyan
+                                : AppTheme.primaryAccent,
+                          ),
+                          const SizedBox(width: 12),
+                          _buildTelemetryMetric('MAC', nic.macAddress),
+                          _buildVerticalSeparator(),
+                          _buildTelemetryMetric(
+                            'IPv4',
+                            nic.formattedIpWithCidr,
+                            valueColor: AppTheme.secondaryCyan,
+                          ),
+                          _buildVerticalSeparator(),
+                          _buildTelemetryMetric('MASK', nic.formattedSubnet),
+                          _buildVerticalSeparator(),
+                          _buildTelemetryMetric('GW', nic.formattedGateway),
+                          if (ping != null && ping.gatewayIp.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: (ping.isReachable
+                                        ? AppTheme.success
+                                        : AppTheme.warning)
+                                    .withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: (ping.isReachable
+                                          ? AppTheme.success
+                                          : AppTheme.warning)
+                                      .withValues(alpha: 0.4),
+                                ),
+                              ),
+                              child: Text(
+                                ping.isReachable
+                                    ? '${ping.latencyMs?.toStringAsFixed(1) ?? "<1"} ms'
+                                    : 'NO REPLY',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: ping.isReachable
+                                      ? AppTheme.success
+                                      : AppTheme.warning,
+                                ),
+                              ),
+                            ),
+                          ],
+                          _buildVerticalSeparator(),
+                          _buildTelemetryMetric('DNS', nic.formattedDns),
+                        ],
                       ),
                     ),
-                  ],
-                  _buildVerticalSeparator(),
-                  Expanded(
-                    child: _buildTelemetryMetric('DNS', nic.formattedDns),
                   ),
                   const SizedBox(width: 8),
                   Tooltip(
@@ -447,16 +455,14 @@ class _FilterTriageToolbarState extends State<FilterTriageToolbar> {
             color: AppTheme.textMuted,
           ),
         ),
-        Flexible(
-          child: Text(
-            value,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-              color: valueColor ?? AppTheme.textPrimary,
-            ),
-            overflow: TextOverflow.ellipsis,
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w500,
+            color: valueColor ?? AppTheme.textPrimary,
           ),
+          overflow: TextOverflow.ellipsis,
         ),
       ],
     );

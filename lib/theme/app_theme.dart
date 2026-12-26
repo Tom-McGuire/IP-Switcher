@@ -168,6 +168,30 @@ class AppTheme {
         thickness: 1,
         space: 1,
       ),
+      chipTheme: ChipThemeData(
+        color: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return primaryAccent.withValues(alpha: isDark ? 0.24 : 0.14);
+          }
+          return surfaceHigh;
+        }),
+        backgroundColor: surfaceHigh,
+        selectedColor: primaryAccent.withValues(alpha: isDark ? 0.24 : 0.14),
+        disabledColor: surfaceLow,
+        side: BorderSide(color: border),
+        labelStyle: TextStyle(
+          fontFamily: sansFontFamily,
+          color: textPrimary,
+          fontSize: 11,
+        ),
+        secondaryLabelStyle: TextStyle(
+          fontFamily: sansFontFamily,
+          color: textPrimary,
+          fontSize: 11,
+        ),
+        checkmarkColor: primaryAccent,
+        iconTheme: IconThemeData(color: textSecondary, size: 14),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         isDense: true,
         filled: true,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../../data/repositories/nic_repository.dart';
 import '../../data/repositories/profile_repository.dart';
+import '../../data/services/demo_profile_generator.dart';
 import '../../data/services/gateway_ping_service.dart';
 import '../../data/services/nic_backend_service.dart';
 import '../../domain/models/command_execution_log.dart';
@@ -72,6 +73,13 @@ class IpSetterViewModel extends ChangeNotifier {
   bool _isApplying = false;
   bool _isElevated = false;
   bool _dryRunMode = false;
+  bool _isDemoMode = false;
+
+  List<IpProfileModel>? _preDemoProfiles;
+  IpProfileModel? _preDemoSelectedProfile;
+  bool _preDemoInspectorVisible = true;
+  int _preDemoInspectorTab = 0;
+  bool _preDemoDryRunMode = false;
 
   String _searchQuery = '';
   ProfileModeFilter _modeFilter = ProfileModeFilter.all;
@@ -103,6 +111,7 @@ class IpSetterViewModel extends ChangeNotifier {
   bool get isApplying => _isApplying;
   bool get isElevated => _isElevated;
   bool get dryRunMode => _dryRunMode;
+  bool get isDemoMode => _isDemoMode;
 
   String get searchQuery => _searchQuery;
   ProfileModeFilter get modeFilter => _modeFilter;
@@ -716,6 +725,46 @@ class IpSetterViewModel extends ChangeNotifier {
     if (_selectedProfile?.id == id) {
       _selectedProfile = _allProfiles.isNotEmpty ? _allProfiles.first : null;
     }
+    notifyListeners();
+  }
+
+  /// Starts the Interactive Demo Spotlight Walkthrough using strictly in-memory
+  /// demo presets (never persisted to local SQLite or SharedDeviceDatabase).
+  void startDemoWalkthrough() {
+    if (_isApplying || _isDemoMode) return;
+    _preDemoProfiles = List<IpProfileModel>.from(_allProfiles);
+    _preDemoSelectedProfile = _selectedProfile;
+    _preDemoInspectorVisible = _isInspectorVisible;
+    _preDemoInspectorTab = _inspectorTabIndex;
+    _preDemoDryRunMode = _dryRunMode;
+
+    _isDemoMode = true;
+    _dryRunMode = true;
+    _searchQuery = '';
+    _modeFilter = ProfileModeFilter.all;
+    _selectedCategories.clear();
+    _allProfiles = List<IpProfileModel>.from(DemoProfileGenerator.demoProfiles);
+    _selectedProfile = _allProfiles.firstWhere(
+      (p) => !p.isDhcp,
+      orElse: () => _allProfiles.first,
+    );
+    _isInspectorVisible = true;
+    _inspectorTabIndex = 0;
+    notifyListeners();
+  }
+
+  /// Ends the Interactive Demo Spotlight Walkthrough and automatically clears
+  /// all in-memory demo presets, restoring the user's real workspace state.
+  void endDemoWalkthrough() {
+    if (!_isDemoMode) return;
+    _isDemoMode = false;
+    _allProfiles = _preDemoProfiles ?? [];
+    _selectedProfile = _preDemoSelectedProfile;
+    _isInspectorVisible = _preDemoInspectorVisible;
+    _inspectorTabIndex = _preDemoInspectorTab;
+    _dryRunMode = _preDemoDryRunMode;
+    _preDemoProfiles = null;
+    _preDemoSelectedProfile = null;
     notifyListeners();
   }
 
