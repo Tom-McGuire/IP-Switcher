@@ -129,7 +129,20 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         context.select<IpSetterViewModel, bool>((vm) => vm.isLoading);
     final isDemoMode =
         context.select<IpSetterViewModel, bool>((vm) => vm.isDemoMode);
+    final hasPendingDraft = context.select<IpSetterViewModel, bool>(
+      (vm) => vm.pendingDraftProfile != null,
+    );
     final vm = context.read<IpSetterViewModel>();
+
+    if (hasPendingDraft) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final draft = vm.consumePendingDraftProfile();
+        if (draft != null) {
+          _openProfileEditor(context, initialProfile: draft);
+        }
+      });
+    }
 
     return Scaffold(
       backgroundColor: AppTheme.windowBackground,

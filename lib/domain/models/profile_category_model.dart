@@ -46,6 +46,16 @@ class ProfileCategoryModel {
       colorHex: 0xFFA855F7,
     ),
     ProfileCategoryModel(
+      id: 'cat-stage',
+      name: 'STAGE',
+      colorHex: 0xFFE91E63,
+    ),
+    ProfileCategoryModel(
+      id: 'cat-av',
+      name: 'AV',
+      colorHex: 0xFF00BCD4,
+    ),
+    ProfileCategoryModel(
       id: 'cat-custom',
       name: 'CUSTOM',
       colorHex: 0xFF607D8B,

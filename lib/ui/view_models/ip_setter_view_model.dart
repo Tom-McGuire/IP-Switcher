@@ -6,6 +6,7 @@ import '../../data/services/demo_profile_generator.dart';
 import '../../data/services/gateway_ping_service.dart';
 import '../../data/services/nic_backend_service.dart';
 import '../../domain/models/command_execution_log.dart';
+import '../../domain/models/inbound_subnet_suggestion.dart';
 import '../../domain/models/ip_profile_model.dart';
 import '../../domain/models/ipv4_utils.dart';
 import '../../domain/models/network_interface_model.dart';
@@ -48,10 +49,12 @@ enum ProfileModeFilter {
 class IpSetterViewModel extends ChangeNotifier {
   final ProfileRepository profileRepository;
   final NicRepository nicRepository;
+  final InboundSubnetSuggestion? initialSubnetSuggestion;
 
   IpSetterViewModel({
     required this.profileRepository,
     required this.nicRepository,
+    this.initialSubnetSuggestion,
   });
 
   ProfileRepository get _profileRepository => profileRepository;
@@ -76,10 +79,13 @@ class IpSetterViewModel extends ChangeNotifier {
   bool _isDemoMode = false;
 
   List<IpProfileModel>? _preDemoProfiles;
+  List<ProfileCategoryModel>? _preDemoCategories;
   IpProfileModel? _preDemoSelectedProfile;
   bool _preDemoInspectorVisible = true;
   int _preDemoInspectorTab = 0;
   bool _preDemoDryRunMode = false;
+
+  IpProfileModel? _pendingDraftProfile;
 
   String _searchQuery = '';
   ProfileModeFilter _modeFilter = ProfileModeFilter.all;
@@ -112,6 +118,14 @@ class IpSetterViewModel extends ChangeNotifier {
   bool get isElevated => _isElevated;
   bool get dryRunMode => _dryRunMode;
   bool get isDemoMode => _isDemoMode;
+  IpProfileModel? get pendingDraftProfile => _pendingDraftProfile;
+
+  /// Returns and clears any pending inbound draft preset (e.g. from Socket Scout).
+  IpProfileModel? consumePendingDraftProfile() {
+    final draft = _pendingDraftProfile;
+    _pendingDraftProfile = null;
+    return draft;
+  }
 
   String get searchQuery => _searchQuery;
   ProfileModeFilter get modeFilter => _modeFilter;
@@ -317,7 +331,41 @@ class IpSetterViewModel extends ChangeNotifier {
     });
 
     _isLoading = false;
-    notifyListeners();
+    if (initialSubnetSuggestion != null) {
+      applyInboundSubnetSuggestion(initialSubnetSuggestion!);
+    } else {
+      notifyListeners();
+    }
+  }
+
+  /// Applies an inbound subnet/VLAN suggestion from CLI flags or loopback IPC.
+  /// If an existing saved preset matches the subnet, highlights and selects it;
+  /// otherwise queues a pre-filled draft preset for the Profile Editor Dialog.
+  void applyInboundSubnetSuggestion(InboundSubnetSuggestion suggestion) {
+    final matches =
+        _allProfiles.where(suggestion.matchesProfile).toList(growable: false);
+    if (matches.isNotEmpty) {
+      _searchQuery = '';
+      _modeFilter = ProfileModeFilter.all;
+      _selectedCategories.clear();
+      _selectedProfile = matches.first;
+      _isInspectorVisible = true;
+      _inspectorTabIndex = 0;
+      _bannerIsError = false;
+      final vlanNote =
+          suggestion.vlanId != null ? ' (VLAN ${suggestion.vlanId})' : '';
+      _bannerMessage =
+          'Matched ${matches.length} saved preset(s) for ${suggestion.networkCidr}$vlanNote — selected "${matches.first.name}".';
+      notifyListeners();
+    } else {
+      _pendingDraftProfile = suggestion.toDraftProfile();
+      _bannerIsError = false;
+      final vlanNote =
+          suggestion.vlanId != null ? ' • VLAN ${suggestion.vlanId}' : '';
+      _bannerMessage =
+          'Pre-filled draft preset for ${suggestion.networkCidr}$vlanNote from Socket Scout.';
+      notifyListeners();
+    }
   }
 
   Future<void> _ensureProfileCategoriesExist() async {
@@ -733,6 +781,7 @@ class IpSetterViewModel extends ChangeNotifier {
   void startDemoWalkthrough() {
     if (_isApplying || _isDemoMode) return;
     _preDemoProfiles = List<IpProfileModel>.from(_allProfiles);
+    _preDemoCategories = List<ProfileCategoryModel>.from(_categories);
     _preDemoSelectedProfile = _selectedProfile;
     _preDemoInspectorVisible = _isInspectorVisible;
     _preDemoInspectorTab = _inspectorTabIndex;
@@ -744,6 +793,19 @@ class IpSetterViewModel extends ChangeNotifier {
     _modeFilter = ProfileModeFilter.all;
     _selectedCategories.clear();
     _allProfiles = List<IpProfileModel>.from(DemoProfileGenerator.demoProfiles);
+
+    // Ensure demo categories (including STAGE and AV) are visible in memory
+    final existingNames =
+        _categories.map((c) => c.name.trim().toUpperCase()).toSet();
+    final demoCategories = List<ProfileCategoryModel>.from(_categories);
+    for (final def in ProfileCategoryModel.defaultCategories) {
+      if (!existingNames.contains(def.name.toUpperCase())) {
+        demoCategories.add(def);
+        existingNames.add(def.name.toUpperCase());
+      }
+    }
+    _categories = demoCategories;
+
     _selectedProfile = _allProfiles.firstWhere(
       (p) => !p.isDhcp,
       orElse: () => _allProfiles.first,
@@ -759,11 +821,15 @@ class IpSetterViewModel extends ChangeNotifier {
     if (!_isDemoMode) return;
     _isDemoMode = false;
     _allProfiles = _preDemoProfiles ?? [];
+    if (_preDemoCategories != null) {
+      _categories = _preDemoCategories!;
+    }
     _selectedProfile = _preDemoSelectedProfile;
     _isInspectorVisible = _preDemoInspectorVisible;
     _inspectorTabIndex = _preDemoInspectorTab;
     _dryRunMode = _preDemoDryRunMode;
     _preDemoProfiles = null;
+    _preDemoCategories = null;
     _preDemoSelectedProfile = null;
     notifyListeners();
   }

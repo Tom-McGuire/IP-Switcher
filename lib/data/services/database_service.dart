@@ -1,6 +1,6 @@
 import 'dart:io';
+import 'package:network_suite_shared/network_suite_shared_core.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../../domain/models/command_execution_log.dart';
 import '../../domain/models/ip_profile_model.dart';
@@ -42,12 +42,7 @@ class DatabaseService {
     if (overridePath != null) {
       dbPath = overridePath;
     } else {
-      Directory dir;
-      try {
-        dir = await getApplicationSupportDirectory();
-      } catch (_) {
-        dir = Directory.systemTemp;
-      }
+      final dir = Directory(SuitePaths.appDataDir('ip-setter'));
       if (!await dir.exists()) {
         await dir.create(recursive: true);
       }

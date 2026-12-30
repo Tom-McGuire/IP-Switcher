@@ -1,154 +1,102 @@
-# IP Profile Switcher (NIC Quick-Config)
+# IP Profile Switcher (IP Setter) — Quickly Switch Static IP & DHCP on Windows, macOS, and Linux
 
 <p align="center">
   <img src="assets/app_icon.png" width="128" height="128" alt="IP Profile Switcher Icon" />
 </p>
 
-A high-performance, dark-first desktop network adapter configuration utility built with **Flutter Desktop** and an embedded **SQLite** preset engine for **Windows, macOS, and Linux**.
+Plugging your laptop into a managed switch (`192.168.1.x`), an entertainment lighting console (`2.x.x.x/8` Art-Net or `10.101.x.x/16` sACN), a Dante ProAV rack (`192.168.10.x`), or an industrial PLC (`10.0.0.x`)—and then needing to **quickly switch static IP and DHCP on Windows**, macOS, or Linux when you walk back to the office—should never mean digging through buried OS adapter dialogs or forgetting your previous settings. **IP Profile Switcher (`ip-setter`)** lets you save one-click adapter profiles (including ready-to-use **Art-Net 2.x.x.x adapter preset** and ProAV/PLC packs), inspect live NIC telemetry and side-by-side diffs before applying, and **rollback network adapter settings** in a single click if something isn't reachable.
 
-Part of the **Network Suite** family of standalone network utilities.
+📖 **[Read the Full User Manual (`USER_MANUAL.pdf`)](USER_MANUAL.pdf)** · 🚀 **[Download via Scout Launcher](https://github.com/Tom-McGuire/Net-App-Launcher/releases)** · 📦 **[Direct IP-Switcher Releases](https://github.com/Tom-McGuire/IP-Switcher/releases)**
+
+<p align="center">
+  <img src="docs/images/ip-setter-presets.png" alt="IP Profile Switcher — Color-Coded Category Presets, Live NIC Telemetry Strip, and Side-by-Side Current Live NIC vs Target Preset Diff Inspector" width="100%" />
+</p>
 
 ---
 
-## 🎯 Executive Summary & Purpose
+## ⬇️ Download & Scout Launcher
 
-Field technicians, network engineers, and system administrators constantly plug into different equipment requiring static IPv4 subnets (e.g., `192.168.1.50/24` for default switches, `10.0.0.100/24` for industrial PLCs, `172.16.20.50/24` for VLAN tests, or `2.x.x.x/8` for Art-Net/sACN lighting controllers), then switch back to `DHCP` for general office access. Manually navigating native OS adapter control panels every time is slow and error-prone.
+IP Profile Switcher is part of the **Network Suite** family of desktop network engineering tools:
 
-**IP Profile Switcher (`ip-setter`)** solves this by letting you save one-click adapter presets (`"Lab Static"`, `"Field Default"`, `"Office DHCP"`, `"VLAN 20 Test"`) that instantly reconfigure IPv4 address, Subnet Mask / CIDR, Default Gateway, DNS servers, and secondary alias IPs on any chosen network interface.
+- **Recommended — [Scout Launcher](https://github.com/Tom-McGuire/Net-App-Launcher):** Install, launch, auto-update, and synchronize Dark/Light Mode across all Network Suite apps from one place → **[Download Scout Launcher](https://github.com/Tom-McGuire/Net-App-Launcher/releases)**.
+- **Standalone Downloads:** Grab the latest Windows (`.zip`), Linux (`.tar.gz`), or macOS (`.zip`) release bundle directly from **[IP-Switcher Releases](https://github.com/Tom-McGuire/IP-Switcher/releases)** (each release bundle also includes the headless `ip_setter_cli` worker).
+- **Documentation:** See **[`USER_MANUAL.pdf`](USER_MANUAL.pdf)** for a complete illustrated walkthrough, or click the **`?`** button in the app's Top Control Bar at any time.
 
 ---
 
 ## 🚀 Key Features
 
-- **One-Click NIC Presets & On-Demand Demo Data**:
-  - Save, pin, search, and categorize Static IPv4 or Automatic DHCP profiles.
-  - Starts with a clean workspace; load or reload the curated field/lab sample presets at any time with the **Demo Presets** (`Icons.auto_awesome`) button in the top bar or empty state.
-  - Supports primary IPv4 + CIDR/Subnet Mask, Default Gateway, Primary & Secondary DNS servers, optional secondary alias IPs (multi-homing), informational VLAN tags, and custom MTU.
-  - Includes a **Quick DHCP** emergency button in the top bar to immediately restore the selected adapter to pure automatic DHCP + DNS.
-  - **Pre-Mutation Snapshot ("1-Click Undo")** & **Automatic Rollback**: Captures the live adapter configuration before applying any preset so you can undo a switch with a single click, and automatically rolls back if a live apply command fails.
+- **One-Click Static IPv4, DHCP, & Art-Net / ProAV Presets**:
+  - Save, pin, search, and categorize Static IPv4 or Automatic DHCP profiles with primary IPv4/CIDR, Subnet Mask, Default Gateway, Primary & Secondary DNS, secondary alias IPs (multi-homing), VLAN tags, and custom MTU.
+  - Includes a built-in **Entertainment Lighting & ProAV Demo Pack** (`Art-Net Primary 2.0.0.100/8`, `Art-Net Secondary 10.0.0.100/8`, `sACN / ETC Lighting 10.101.1.100/16`, `Dante Primary AV 192.168.10.100/24`) alongside IT/PLC/Router Rescue presets via the **Interactive Demo Spotlight Walkthrough** (`Load Demo` with auto-clear).
+  - **Quick DHCP** emergency button in the Top Control Bar immediately restores any selected adapter to pure automatic DHCP + DNS.
+
+- **Pre-Switch Snapshots & Rollback Network Adapter Settings**:
+  - Automatically snapshots the live adapter's exact IPv4, mask, gateway, and DNS before every switch so you can **rollback network adapter settings** with one click (`Undo Switch`), and automatically reverts if a live apply command fails.
+  - Runs an ICMP gateway ping check after switching and displays live latency (`ms`) right in the telemetry strip.
 
 - **Custom Color-Coded Category Filters**:
-  - Dedicated **Categories** filter bar with multi-select `FilterChip` pills displaying each category's assigned color badge, name, and live preset count (`e.g., LAB (3)`).
-  - Click any category pill to toggle filtering, click its inline edit icon (or right-click the pill) to change its name or color swatch on the fly, or click **+ Add Category** to create your own custom categories (`STAGE`, `CCTV`, `PLANT FLOOR`, etc.).
-  - Includes a **Manage Filter Categories** dialog (`Categories` button) to toggle filter bar visibility, edit colors/names (automatically updating linked presets), or delete categories.
+  - Multi-select `FilterChip` pills displaying each category's color badge, name, and live preset count (`LAB`, `FIELD`, `OFFICE`, `VLAN`, `STAGE`, `AV`, `CUSTOM`, plus unlimited custom user categories).
+  - Rename, recolor, show/hide, or create categories on the fly without leaving the workspace.
 
-- **Real-Time NIC Telemetry & Side-by-Side Diffing**:
-  - Polls live OS network interfaces (`netsh` / PowerShell on Windows, `networksetup` / `ifconfig` on macOS, `nmcli` / `iproute2` on Linux) with automatic periodic background refresh.
-  - Displays live link status (`LINK UP` / `LINK DOWN`), hardware MAC address, active IPv4/CIDR, Subnet Mask, Default Gateway (with post-apply ICMP ping latency badge), and per-interface DNS servers.
-  - **Summary & NIC Diff Inspector**: Compares *Current Live NIC* vs *Target Preset State* side-by-side, highlighting fields that will change in `#F59E0B`.
+- **Real-Time NIC Telemetry, Live Diffs, & Safe Dry-Run Mode**:
+  - Live telemetry strip showing link state (`LINK UP` / `LINK DOWN`), mode (`DHCP` / `STATIC`), MAC, IPv4/CIDR, Subnet Mask, Gateway + ping badge, DNS, and one-click **Snapshot NIC**.
+  - **Summary & NIC Diff Inspector**: Compares *Current Live NIC* vs. *Target Preset State* side-by-side, highlighting fields that will change in amber.
+  - **CLI Command Preview & Dry-Run Mode**: Inspect and copy exact generated OS commands (`netsh`, `networksetup`, `nmcli`) for Windows, macOS, or Linux, and test switches safely in **Dry-Run Mode** without modifying host adapters.
 
-- **Transparent OS CLI Command Preview & Dry-Run Mode**:
-  - View and copy the exact generated native OS commands (`netsh`, `networksetup`, `nmcli` / `ip`) inside a `#0F141C` command preview card, with a toggle to inspect commands for Windows, macOS, or Linux.
-  - **Dry-Run / Simulation Mode**: Test preset switches and inspect generated commands safely without modifying host OS network adapters, highlighted by a `#F59E0B` amber border around the preset table.
+- **Synchronized Dark & Light Mode + Socket Scout Integration**:
+  - Live Dark & Light Mode sync via `network_suite_shared` (`SharedDeviceDatabase`) when toggled in Scout Launcher.
+  - Accepts inbound CLI flags (`--suggest-subnet 10.101.50.1/24 --vlan 50 --switch-name "Core-SW1"`) and loopback IPC (`SuiteControlServer` on port `44112`) from **Socket Scout** to highlight matching presets or open a pre-filled draft preset.
 
-- **Bidirectional Subnet Mask ↔ CIDR Calculator**:
-  - Typing `/24` automatically populates `255.255.255.0` (and vice versa) and calculates the usable host range (`Net: 192.168.1.0/24 • Range: 192.168.1.1 – 192.168.1.254`).
-  - **Snapshot Active NIC**: One-click button to capture the currently connected interface's live settings into a new preset.
-
-- **5-Tier Desktop Architecture**:
-  1. **Top Control Bar**: App icon & title, live Target NIC selector, Refresh NICs, New Preset, Quick DHCP, Undo switch, Demo Presets, JSON Import/Export, Clear Presets, and Dry-Run Mode checkbox.
-  2. **Conditional Alert Banner**: Displays active preset application progress, errors, and gateway reachability telemetry.
-  3. **Live NIC Telemetry Strip & Dual-Row Filter Toolbar**: Real-time adapter metrics, instant search input, mode filter chips (`ALL`, `FAVORITES`, `STATIC`, `DHCP`), and color-coded category filter pills.
-  4. **Virtualized Resizable Presets Table**: Drag-resizable columns, numeric IPv4 sorting, monospace technical cells, active preset detection (`ACTIVE` vs `READY`), and one-click `Apply` / `Re-Apply`.
-  5. **Collapsible Bottom Detail Inspector & Persistent Status Bar**: Diff & Summary tab, CLI Command Preview tab, and Execution Logs tab.
-
-- **Clean Process Lifecycle**:
-  - Implements `WidgetsBindingObserver.didRequestAppExit` to ensure zero orphaned background ping or OS network configuration subprocesses upon closing the application.
+- **Headless `ip_setter_cli` Worker (with Safety Guardrails)**:
+  - Pure-Dart CLI (`ip_setter_cli`) for scripting, MCP automation, and `scout ip ...` workflows (`interfaces`, `profiles list|export|import`, `apply`, `set-static`, `set-dhcp`, `ping-gateway`, `gui status|results|shutdown`).
+  - Mutating commands (`apply`, `set-static`, `set-dhcp`) support `--dry-run`, **require `--yes` + elevation** (exiting with code `4` if omitted or non-elevated), and support `--rollback-sec <N>` auto-revert on gateway ping failure.
 
 ---
 
-## 🛠️ Architecture
+## 🔒 Dependencies, Elevation & Security Notes
 
-Follows the canonical architecture from `UI_AND_DESIGN_PRINCIPLES.md`:
-
-```text
-lib/
-├── core/
-│   └── constants.dart                   # App configuration, versioning & publisher metadata
-├── theme/
-│   └── app_theme.dart                   # Material 3 Dark theme (#141414 / #1E1E1E / #007ACC)
-├── domain/
-│   └── models/
-│       ├── command_execution_log.dart   # CLI execution stdout/stderr & exit code log
-│       ├── ip_profile_model.dart        # Saved preset entity & validation
-│       ├── ipv4_utils.dart              # Bidirectional CIDR <-> Subnet Mask & range calculator
-│       ├── network_interface_model.dart # Live NIC telemetry & profile matching
-│       ├── profile_category_model.dart  # Custom color-coded category rules
-│       └── profile_diff_model.dart      # Current NIC vs Target Preset diff solver
-├── data/
-│   ├── repositories/
-│   │   ├── nic_repository.dart          # Adapter discovery, snapshots & preset execution
-│   │   └── profile_repository.dart      # SQLite CRUD, category persistence & JSON import/export
-│   └── services/
-│       ├── database_service.dart        # SQLite storage, schema migrations & log pruning
-│       ├── demo_profile_generator.dart  # On-demand field/lab demo presets
-│       ├── gateway_ping_service.dart    # Post-apply ICMP gateway reachability verifier
-│       └── nic_backend_service.dart     # Cross-platform netsh, networksetup & nmcli/ip runner
-└── ui/
-    ├── view_models/
-    │   └── ip_setter_view_model.dart    # ChangeNotifier state coordinator
-    ├── views/
-    │   └── main_screen.dart             # 5-tier desktop screen layout & lifecycle observer
-    └── widgets/
-        ├── bottom_detail_inspector.dart # 3-tab Diff, CLI Preview & Execution Log drawer
-        ├── category_dialogs.dart        # Add/Edit Category color picker & Manage Categories modal
-        ├── filter_triage_toolbar.dart   # Live NIC telemetry strip, search & category pills
-        ├── import_export_dialog.dart    # JSON preset bundle import/export modal
-        ├── profile_data_table.dart      # Virtualized resizable preset table with Dry-Run border
-        ├── profile_editor_dialog.dart   # Preset editor with live CIDR/subnet calculator
-        ├── status_alert_banner.dart     # Execution & gateway status banner
-        ├── status_badge.dart            # Canonical 15% opacity status pill
-        └── top_control_bar.dart         # Target NIC selector, Quick DHCP & primary actions
-```
+- **No External Packages Required at Runtime:** IP Profile Switcher uses native OS networking utilities directly — `netsh` / PowerShell on **Windows**, `networksetup` / `ifconfig` on **macOS**, and `nmcli` / `ip` on **Linux**.
+- **Elevation & Dry-Run Mode:**
+  - Viewing live NIC telemetry, managing/exporting presets, inspecting diffs/CLI previews, and running **Dry-Run Mode** work safely **without** administrator/root privileges.
+  - Administrator / `pkexec` elevation is only needed when committing live network adapter changes.
+- **Windows / macOS Code Signing Prompts:**
+  - These tools are free, open-source community utilities and are not signed with commercial developer certificates:
+  - **Windows:** If Microsoft Defender SmartScreen shows *"Windows protected your PC"*, click **"More info"** → **"Run anyway"**.
+  - **macOS:** Right-click the `.app` bundle in Finder, select **Open**, and confirm (or run `xattr -cr /path/to/ip_setter.app` in Terminal).
 
 ---
 
-## 📦 Building and Running
+## 🛠️ Building & Testing from Source
 
 ### Prerequisites
-- [Flutter SDK](https://flutter.dev/docs/get-started/install) (3.13+)
-- Desktop C++ build toolchains:
-  - **Windows**: Visual Studio 2022 with "Desktop development with C++"
-  - **macOS**: Xcode & Command Line Tools
-  - **Linux**: `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`, `liblzma-dev`, `libsqlite3-dev`
+- [Flutter SDK](https://flutter.dev/docs/get-started/install) (3.47+ / Dart 3.13+)
+- Desktop C++ toolchains:
+  - **Windows:** Visual Studio 2022 (*Desktop development with C++*)
+  - **macOS:** Xcode & Command Line Tools
+  - **Linux:** `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`, `liblzma-dev`, `libsqlite3-dev`
 
-### Clone & Run in Debug Mode
+### Run, Analyze, Test & Build
 ```bash
 git clone https://github.com/Tom-McGuire/IP-Switcher.git
 cd IP-Switcher
 flutter pub get
+
+# Run desktop GUI
 flutter run
-```
 
-### Run Tests
-```bash
+# Static analysis & full unit/widget/CLI test suite
 flutter analyze
-flutter test --coverage
+flutter test
+
+# Build pure-Dart headless CLI worker
+dart build cli --target=bin/ip_setter_cli.dart -o build/cli
+
+# Build release GUI binaries
+flutter build windows --release   # Windows (x64)
+flutter build linux --release     # Linux (x64)
+flutter build macos --release     # macOS (Universal)
 ```
-The project includes a comprehensive suite of 52 unit and widget tests covering IPv4 utilities, SQLite preset persistence, view models, diff computation, and UI dialogs with >72% code coverage.
-
-### Build Platform Binaries
-```bash
-# Windows (x64)
-flutter build windows --release
-
-# Linux (x64)
-flutter build linux --release
-
-# macOS (Universal)
-flutter build macos --release
-```
-
----
-
-## ⚠️ Security & Code Signing Notes
-
-> **Note on Windows / macOS Security Prompts:**
->
-> These tools are free, open-source community utilities and are not signed with expensive commercial developer certificates:
->
-> - **Windows**: If Microsoft Defender SmartScreen appears with *"Windows protected your PC"*, click **"More info"** → **"Run anyway"**.
-> - **macOS**: Right-click the `ip_setter.app` (or `IP Profile Switcher.app`) bundle in Finder, select **Open**, and confirm the dialog (or run `xattr -cr /path/to/ip_setter.app` in Terminal).
 
 ---
 
